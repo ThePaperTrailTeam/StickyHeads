@@ -2,27 +2,29 @@
   <title>Sticky Heads icon</title>
   <defs>
     <!-- One question mark. The box is 60 by 100. The lettering is a path, so no font is necessary. -->
-    <g id="q" fill="none" stroke="#412402" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M10 30 C10 6 50 6 50 30 C50 47 30 46 30 65"/>
-      <circle cx="30" cy="90" r="10" fill="#412402" stroke="none"/>
+    <g id="q">
+      <path d="M10 30 C10 6 50 6 50 30 C50 47 30 46 30 65" fill="none" stroke="#412402" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="30" cy="90" r="10" fill="#412402"/>
     </g>
   </defs>
   <rect width="1024" height="1024" fill="#2C2C2A"/>
+  <!-- The note and the head together have their centre at the centre of the
+       square. All parts stay inside a circle of radius 471 (an 8 % margin),
+       so a circle crop cuts nothing. -->
   <!-- The coral ring shows that it is the turn of this player. -->
-  <circle cx="512" cy="655" r="322" fill="none" stroke="#F0997B" stroke-width="28"/>
+  <circle cx="512" cy="620" r="279" fill="none" stroke="#F0997B" stroke-width="26"/>
   <!-- The avatar. -->
-  <circle cx="512" cy="655" r="280" fill="#85B7EB"/>
-  <circle cx="412" cy="700" r="27" fill="#2C2C2A"/>
-  <circle cx="612" cy="700" r="27" fill="#2C2C2A"/>
-  <path d="M430 800 Q512 862 594 800" fill="none" stroke="#2C2C2A" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="512" cy="620" r="243" fill="#85B7EB"/>
+  <circle cx="426" cy="664" r="24" fill="#2C2C2A"/>
+  <circle cx="598" cy="664" r="24" fill="#2C2C2A"/>
+  <path d="M440 750 Q512 804 584 750" fill="none" stroke="#2C2C2A" stroke-width="22" stroke-linecap="round"/>
   <!-- The sticky note on the forehead. -->
-  <g transform="rotate(-5 512 350)">
-    <rect x="254" y="150" width="540" height="430" rx="14" fill="#000000" opacity="0.28"/>
-    <rect x="242" y="132" width="540" height="430" rx="14" fill="#FAC775"/>
-    <rect x="242" y="132" width="540" height="74" rx="14" fill="#EF9F27"/>
-    <rect x="242" y="176" width="540" height="30" fill="#EF9F27"/>
-    <use xlink:href="#q" transform="translate(292 250) scale(2.3)"/>
-    <use xlink:href="#q" transform="translate(443 250) scale(2.3)"/>
-    <use xlink:href="#q" transform="translate(594 250) scale(2.3)"/>
+  <g transform="rotate(-5 512 326)">
+    <rect x="270" y="148" width="500" height="380" rx="13" fill="#000000" opacity="0.28"/>
+    <rect x="262" y="136" width="500" height="380" rx="13" fill="#FAC775"/>
+    <path d="M262 202 v-53 a13 13 0 0 1 13 -13 h474 a13 13 0 0 1 13 13 v53 z" fill="#EF9F27"/>
+    <use xlink:href="#q" transform="translate(309 254) scale(2.1)"/>
+    <use xlink:href="#q" transform="translate(449 254) scale(2.1)"/>
+    <use xlink:href="#q" transform="translate(589 254) scale(2.1)"/>
   </g>
 </svg>
