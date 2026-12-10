@@ -1,8 +1,9 @@
-# Runs Sticky Heads on the `minecraft` VM.
-# The port binds to the Tailscale address only. Caddy on `front` forwards
-# the public HTTPS traffic to it. The security list `mc-sl` stays closed.
+# Runs Sticky Heads on the `monitor` VM.
+# The port binds to the Tailscale address of the VM only. Caddy on `front`
+# forwards the public HTTPS traffic to it. Set BIND_IP in ../.env to that
+# address.
 #
-#   cd /opt/stickyheads && docker compose -f deploy/compose.yml up -d --build
+#   cd /opt/stickyheads && docker compose --env-file .env -f deploy/compose.yml up -d --build
 
 services:
   stickyheads:
@@ -17,7 +18,7 @@ services:
       PORT: "3000"
       ALLOW_DEV_LOGIN: "0"
     ports:
-      - "100.120.21.36:3000:3000"
+      - "${BIND_IP:?Set BIND_IP in .env to the Tailscale address}:3000:3000"
     mem_limit: 256m
     cpus: 0.5
     healthcheck:
