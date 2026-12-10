@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 576" width="1024" height="576">
+  <title>Sticky Heads launch background</title>
+  <defs>
+    <style>
+      .n { font-family: "Marker Felt", "Chalkboard SE", "Comic Sans MS", cursive; fill: #412402; text-anchor: middle; }
+      .t { font-family: "Arial Rounded MT Bold", "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-weight: bold; }
+    </style>
+    <g id="face">
+      <circle cx="-24" cy="14" r="7" fill="#2C2C2A"/>
+      <circle cx="24" cy="14" r="7" fill="#2C2C2A"/>
+      <path d="M-20 38 Q0 53 20 38" fill="none" stroke="#2C2C2A" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g id="note">
+      <rect x="-80" y="-169" width="170" height="140" rx="5" fill="#000000" opacity="0.28"/>
+      <rect x="-85" y="-175" width="170" height="140" rx="5" fill="#FAC775"/>
+      <path d="M-85 -151 v-19 a5 5 0 0 1 5 -5 h160 a5 5 0 0 1 5 5 v19 z" fill="#EF9F27"/>
+    </g>
+  </defs>
+
+  <rect width="1024" height="576" fill="#1F1F1D"/>
+  <!-- The table. Its edge goes round the picture. The centre stays empty, because Discord shows its own text there. -->
+  <ellipse cx="512" cy="300" rx="468" ry="236" fill="#2C2C2A" stroke="#444441" stroke-width="5"/>
+  <ellipse cx="512" cy="300" rx="300" ry="140" fill="#30302E"/>
+  <!-- The players sit on the edge of the table, at the edges of the picture. -->
+  <g transform="translate(92 168) scale(0.72)">
+    <circle r="70" fill="#AFA9EC"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(-5 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-80" font-size="46" class="n">Pirate</text>
+    </g>
+  </g>
+  <g transform="translate(932 168) scale(0.72)">
+    <circle r="70" fill="#5DCAA5"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(5 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-80" font-size="46" class="n">Robot</text>
+    </g>
+  </g>
+  <g transform="translate(64 420) scale(0.72)">
+    <circle r="70" fill="#ED93B1"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(4 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-80" font-size="46" class="n">Wizard</text>
+    </g>
+  </g>
+  <g transform="translate(960 420) scale(0.72)">
+    <circle r="70" fill="#97C459"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(-4 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-80" font-size="46" class="n">Ninja</text>
+    </g>
+  </g>
+  <g transform="translate(250 506) scale(0.72)">
+    <circle r="70" fill="#F0997B"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(-6 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-80" font-size="46" class="n">Yeti</text>
+    </g>
+  </g>
+  <g transform="translate(774 506) scale(0.72)">
+    <circle r="84" fill="none" stroke="#F0997B" stroke-width="9"/>
+    <circle r="70" fill="#85B7EB"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(5 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-74" font-size="76" class="n">???</text>
+    </g>
+  </g>
+  <g transform="translate(300 112) scale(0.6)">
+    <circle r="70" fill="#5DCAA5"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(4 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-80" font-size="46" class="n">Cowboy</text>
+    </g>
+  </g>
+  <g transform="translate(724 112) scale(0.6)">
+    <circle r="70" fill="#ED93B1"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(-4 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-80" font-size="40" class="n">Mermaid</text>
+    </g>
+  </g>
+</svg>
