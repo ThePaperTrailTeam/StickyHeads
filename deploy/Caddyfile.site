@@ -2,5 +2,5 @@
 # `sudo systemctl reload caddy`. Caddy forwards WebSocket upgrades without
 # more configuration.
 stickyheads.130.61.124.214.sslip.io {
-	reverse_proxy 100.120.21.36:3000
+	reverse_proxy 100.66.240.112:3000
 }
