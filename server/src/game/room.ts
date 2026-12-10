@@ -8,6 +8,7 @@ import {
   HINT_AFTER_MAX,
   HINT_AFTER_MIN,
   MAX_CUSTOM_CATEGORY_LENGTH,
+  MAX_NOTE_LENGTH,
   MAX_PLAYERS,
   MIN_PLAYERS,
   TURN_SECONDS,
@@ -15,7 +16,7 @@ import {
   type ErrorCode,
   type GameEvent,
 } from '@sticky-heads/shared';
-import { findClockwise, shuffled } from './circle.js';
+import { findClockwise, nextSeat, previousSeat, shuffled } from './circle.js';
 import type { Person, Room, UserId } from './types.js';
 
 // A person with no open socket for this time leaves the room.
@@ -161,8 +162,32 @@ function pickNewHost(room: Room, leaving: UserId): UserId | null {
 function leaveSeat(_step: Step, _id: UserId): void {}
 
 // Phase rules that run after the circle changed.
-// The later steps of the game add rules here.
-function afterSeatsChanged(_step: Step): void {}
+function afterSeatsChanged(step: Step): void {
+  const room = step.room;
+  if (room.phase === 'writing') {
+    if (room.seats.length < MIN_PLAYERS) {
+      room.phase = 'lobby';
+      room.notes.clear();
+      return;
+    }
+    dropStaleNotes(room);
+    if (allNotesWritten(room)) startPlay(step);
+  }
+}
+
+// In the writing phase, the writer of a note must be the player before the
+// target. After a change of the circle, a note from another writer is stale.
+function dropStaleNotes(room: Room): void {
+  for (const [target, note] of [...room.notes]) {
+    if (!room.seats.includes(target) || previousSeat(room.seats, target) !== note.writerId) {
+      room.notes.delete(target);
+    }
+  }
+}
+
+function allNotesWritten(room: Room): boolean {
+  return room.seats.every((id) => room.notes.has(id));
+}
 
 // Runs the rules that depend on the time.
 export function tick(room: Room, now: number): Outcome {
@@ -181,6 +206,21 @@ function requireHost(step: Step, actor: UserId): boolean {
     return false;
   }
   return true;
+}
+
+function requireSeat(step: Step, actor: UserId): boolean {
+  if (!step.room.seats.includes(actor)) {
+    step.fail('not_player', 'Only a player in the circle can do this.');
+    return false;
+  }
+  return true;
+}
+
+function cleanText(value: unknown, max: number): string | null {
+  if (typeof value !== 'string') return null;
+  const text = value.replace(/\s+/g, ' ').trim();
+  if (text.length === 0 || text.length > max) return null;
+  return text;
 }
 
 function requirePhase(step: Step, ...phases: Room['phase'][]): boolean {
@@ -216,6 +256,9 @@ export function apply(
     case 'start':
       if (requireHost(step, actor) && requirePhase(step, 'lobby')) startRound(step);
       break;
+    case 'write':
+      if (requirePhase(step, 'writing') && requireSeat(step, actor)) write(step, actor, msg.text);
+      break;
     default:
       step.fail('bad_message', 'This message is not known.');
   }
@@ -247,7 +290,7 @@ function changeSettings(step: Step, msg: Extract<ClientMessage, { t: 'settings' 
   step.change();
 }
 
-// Starts the writing phase. The later steps of the game fill this in.
+// Starts the writing phase.
 function startRound(step: Step): void {
   const room = step.room;
   if (room.seats.length < MIN_PLAYERS) {
@@ -258,5 +301,29 @@ function startRound(step: Step): void {
   room.notes.clear();
   room.game = null;
   room.results = null;
+  step.change();
+}
+
+// The player before the target in the circle writes the note of the target.
+function write(step: Step, actor: UserId, value: unknown): void {
+  const room = step.room;
+  const text = cleanText(value, MAX_NOTE_LENGTH);
+  if (!text) {
+    step.fail('bad_text', `Write 1 to ${MAX_NOTE_LENGTH} characters.`);
+    return;
+  }
+  const target = nextSeat(room.seats, actor);
+  if (!target) {
+    step.fail('not_allowed', 'You have no player to write for.');
+    return;
+  }
+  room.notes.set(target, { text, writerId: actor });
+  step.change();
+  if (allNotesWritten(room)) startPlay(step);
+}
+
+// Starts the play phase. The next steps of the game fill this in.
+function startPlay(step: Step): void {
+  step.room.phase = 'playing';
   step.change();
 }
