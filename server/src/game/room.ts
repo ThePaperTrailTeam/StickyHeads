@@ -8,6 +8,8 @@ import {
   HINT_AFTER_MAX,
   HINT_AFTER_MIN,
   MAX_CUSTOM_CATEGORY_LENGTH,
+  MAX_GUESS_LENGTH,
+  MAX_HINT_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -17,12 +19,15 @@ import {
   type GameEvent,
 } from '@sticky-heads/shared';
 import { findClockwise, nextSeat, previousSeat, shuffled } from './circle.js';
+import { judge } from './match.js';
 import type { Person, Room, UserId } from './types.js';
 
 // A person with no open socket for this time leaves the room.
 export const LEAVE_AFTER_MS = 60_000;
 // The turn moves on when the active player has no socket for this time.
 export const SKIP_ACTIVE_AFTER_MS = 10_000;
+// The writer has this time to answer "Close enough?".
+export const APPROVE_MS = 20_000;
 
 export interface Profile {
   id: UserId;
@@ -179,6 +184,7 @@ function afterSeatsChanged(step: Step): void {
     dropStaleNotes(room);
     if (allNotesWritten(room)) startPlay(step);
   }
+  if (room.phase === 'playing' && openPlayers(room).length < 2) endGame(step);
 }
 
 // In the writing phase, the writer of a note must be the player before the
@@ -271,6 +277,21 @@ export function apply(
       break;
     case 'pass':
       if (requireTurn(step, actor, msg.turn, 'active')) passTurn(step, true);
+      break;
+    case 'guess':
+      if (requireTurn(step, actor, msg.turn, 'active')) guess(step, actor, msg.text);
+      break;
+    case 'approve':
+      approve(step, actor, msg.turn, msg.ok);
+      break;
+    case 'hint':
+      if (requirePhase(step, 'playing')) giveHint(step, actor, msg.target, msg.text);
+      break;
+    case 'end':
+      if (requireHost(step, actor) && requirePhase(step, 'playing')) endGame(step);
+      break;
+    case 'again':
+      if (requireHost(step, actor) && requirePhase(step, 'ended')) playAgain(step);
       break;
     default:
       step.fail('bad_message', 'This message is not known.');
@@ -423,7 +444,18 @@ function tickTurn(step: Step): void {
   const room = step.room;
   const turn = room.game!.turn;
   const active = room.people.get(turn.activeId);
-  if (turn.pending) return;
+  if (turn.pending) {
+    if (step.now >= turn.pending.endsAt) {
+      resolveGuess(step, false, turn.pending.text);
+    } else if (!isConnected(room.people.get(turn.pending.approverId))) {
+      const approver = pickApprover(room, turn.activeId);
+      if (approver !== turn.pending.approverId) {
+        turn.pending.approverId = approver;
+        step.change();
+      }
+    }
+    return;
+  }
   if (turn.endsAt !== null && step.now >= turn.endsAt) {
     passTurn(step, true);
     return;
@@ -435,4 +467,154 @@ function tickTurn(step: Step): void {
   ) {
     passTurn(step, false);
   }
+}
+
+// The players in the circle who did not guess their name yet.
+export function openPlayers(room: Room): UserId[] {
+  return room.seats.filter((id) => !isFinished(room, id));
+}
+
+function guess(step: Step, actor: UserId, value: unknown): void {
+  const room = step.room;
+  const text = cleanText(value, MAX_GUESS_LENGTH);
+  if (!text) {
+    step.fail('bad_text', `Write 1 to ${MAX_GUESS_LENGTH} characters.`);
+    return;
+  }
+  const note = room.notes.get(actor);
+  if (!note) {
+    step.fail('not_allowed', 'You have no note.');
+    return;
+  }
+  const verdict = judge(text, note.text);
+  if (verdict === 'close') {
+    room.game!.turn.pending = {
+      text,
+      approverId: pickApprover(room, actor),
+      endsAt: step.now + APPROVE_MS,
+    };
+    step.emit({ kind: 'close', userId: actor, text });
+    return;
+  }
+  resolveGuess(step, verdict === 'correct', text);
+}
+
+// The writer of the note answers "Close enough?". If the writer is absent,
+// the host answers. If the host is the guesser, the next player answers.
+function pickApprover(room: Room, guesser: UserId): UserId {
+  const other = (id: UserId) => id !== guesser && isConnected(room.people.get(id));
+  const writer = room.notes.get(guesser)?.writerId;
+  if (writer && other(writer)) return writer;
+  if (other(room.hostId)) return room.hostId;
+  return (
+    findClockwise(room.seats, guesser, other) ??
+    findClockwise(room.seats, guesser, (id) => id !== guesser) ??
+    guesser
+  );
+}
+
+function approve(step: Step, actor: UserId, turn: number, ok: unknown): void {
+  const room = step.room;
+  if (!requirePhase(step, 'playing')) return;
+  const current = room.game!.turn;
+  if (!current.pending || current.number !== turn) {
+    step.fail('old_turn', 'This guess is over.');
+    return;
+  }
+  if (current.pending.approverId !== actor) {
+    step.fail('not_allowed', 'Only the writer can answer.');
+    return;
+  }
+  resolveGuess(step, ok === true, current.pending.text);
+}
+
+// Ends the turn of the active player after a guess.
+function resolveGuess(step: Step, correct: boolean, text: string): void {
+  const room = step.room;
+  const game = room.game!;
+  const active = game.turn.activeId;
+  const stats = game.stats.get(active)!;
+  stats.questions += 1;
+  game.turn.pending = null;
+  if (correct) {
+    game.finished.push(active);
+    step.emit({ kind: 'correct', userId: active, text: room.notes.get(active)?.text ?? text });
+    if (openPlayers(room).length < 2) {
+      endGame(step);
+      return;
+    }
+  } else {
+    stats.wrongGuesses += 1;
+    step.emit({ kind: 'wrong', userId: active, text });
+  }
+  advanceTurn(step, active);
+}
+
+// True when the writer of the note of `target` can give a hint now.
+export function hintDue(room: Room, target: UserId): boolean {
+  const stats = room.game?.stats.get(target);
+  return (
+    room.phase === 'playing' &&
+    room.settings.hints &&
+    stats !== undefined &&
+    stats.hint === null &&
+    stats.wrongGuesses >= room.settings.hintAfter &&
+    !isFinished(room, target)
+  );
+}
+
+function giveHint(step: Step, actor: UserId, target: unknown, value: unknown): void {
+  const room = step.room;
+  if (typeof target !== 'string' || room.notes.get(target)?.writerId !== actor) {
+    step.fail('not_allowed', 'Only the writer of this note can give a hint.');
+    return;
+  }
+  if (!hintDue(room, target)) {
+    step.fail('not_allowed', 'A hint is not possible now.');
+    return;
+  }
+  const text = cleanText(value, MAX_HINT_LENGTH);
+  if (!text) {
+    step.fail('bad_text', `Write 1 to ${MAX_HINT_LENGTH} characters.`);
+    return;
+  }
+  room.game!.stats.get(target)!.hint = text;
+  step.emit({ kind: 'hint', userId: target, text });
+}
+
+// Ends the game. The players who did not guess share the last place.
+function endGame(step: Step): void {
+  const room = step.room;
+  const game = room.game!;
+  const finished = game.finished.filter((id) => room.seats.includes(id));
+  const last = finished.length + 1;
+  room.results = [
+    ...finished.map((id, i) => ({ id, place: i + 1 })),
+    ...openPlayers(room).map((id) => ({ id, place: last })),
+  ];
+  game.turn.pending = null;
+  game.turn.endsAt = null;
+  room.phase = 'ended';
+  step.change();
+}
+
+// Starts the next round. Spectators take the free seats.
+function playAgain(step: Step): void {
+  const room = step.room;
+  for (const person of room.people.values()) {
+    if (person.role === 'spectator' && room.seats.length < MAX_PLAYERS) {
+      person.role = 'player';
+      room.seats.push(person.id);
+    }
+  }
+  room.round += 1;
+  if (room.seats.length < MIN_PLAYERS) {
+    room.phase = 'lobby';
+    room.game = null;
+    room.results = null;
+    room.notes.clear();
+    step.change();
+    return;
+  }
+  startRound(step);
 }
