@@ -22,6 +22,7 @@ export type ClientMessage =
   | { t: 'shuffle' }
   | { t: 'start' }
   | { t: 'write'; text: string }
+  | { t: 'ask'; turn: number; text: string }
   | { t: 'vote'; turn: number; answer: Answer }
   | { t: 'guess'; turn: number; text: string }
   | { t: 'pass'; turn: number }
@@ -87,9 +88,27 @@ export interface SeatView extends PersonView {
   askHint: boolean;
 }
 
+// One question of a player and the answers that the player got.
+// Only that player sees this record.
+export interface QuestionRecord {
+  turn: number;
+  text: string | null;
+  tally: Record<Answer, number>;
+}
+
+// One guess. All people in the room see this record.
+export interface GuessRecord {
+  turn: number;
+  userId: string;
+  text: string;
+  correct: boolean;
+}
+
 export interface TurnView {
   number: number;
   activeId: string;
+  // The question that the active player typed. It is optional.
+  question: string | null;
   endsAt: number | null;
   tally: Record<Answer, number>;
   voters: string[];
@@ -126,4 +145,8 @@ export interface RoomView {
   writing: WritingView | null;
   turn: TurnView | null;
   results: ResultRow[] | null;
+  // The questions of the viewer in this round, oldest first.
+  myQuestions: QuestionRecord[];
+  // All guesses of this round, oldest first.
+  guesses: GuessRecord[];
 }

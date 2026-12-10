@@ -5,6 +5,7 @@ export const MAX_PLAYERS = 12;
 export const MAX_NOTE_LENGTH = 40;
 export const MAX_HINT_LENGTH = 80;
 export const MAX_GUESS_LENGTH = 60;
+export const MAX_QUESTION_LENGTH = 100;
 
 export const CATEGORIES = [
   { id: 'anyone', label: 'Anyone' },

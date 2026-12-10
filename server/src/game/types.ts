@@ -1,7 +1,7 @@
 // The state of one game room on the server. One room exists for each
 // Discord Activity instance.
 
-import type { Answer, Phase, Settings } from '@sticky-heads/shared';
+import type { Answer, GuessRecord, Phase, QuestionRecord, Settings } from '@sticky-heads/shared';
 
 export type UserId = string;
 
@@ -34,6 +34,7 @@ export interface Pending {
 export interface Turn {
   number: number;
   activeId: UserId;
+  question: string | null;
   endsAt: number | null;
   votes: Map<UserId, Answer>;
   pending: Pending | null;
@@ -43,6 +44,10 @@ export interface GameState {
   turn: Turn;
   finished: UserId[];
   stats: Map<UserId, Stats>;
+  // The question history of each player. It is private to that player.
+  questions: Map<UserId, QuestionRecord[]>;
+  // The guess history. It is public.
+  guesses: GuessRecord[];
 }
 
 export interface Result {

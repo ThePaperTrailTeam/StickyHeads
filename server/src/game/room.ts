@@ -11,6 +11,7 @@ import {
   MAX_GUESS_LENGTH,
   MAX_HINT_LENGTH,
   MAX_NOTE_LENGTH,
+  MAX_QUESTION_LENGTH,
   MAX_PLAYERS,
   MIN_PLAYERS,
   TURN_SECONDS,
@@ -19,6 +20,7 @@ import {
   type GameEvent,
 } from '@sticky-heads/shared';
 import { findClockwise, nextSeat, previousSeat, shuffled } from './circle.js';
+import type { Answer } from '@sticky-heads/shared';
 import { judge } from './match.js';
 import type { Person, Room, UserId } from './types.js';
 
@@ -272,6 +274,9 @@ export function apply(
     case 'write':
       if (requirePhase(step, 'writing') && requireSeat(step, actor)) write(step, actor, msg.text);
       break;
+    case 'ask':
+      if (requireTurn(step, actor, msg.turn, 'active')) ask(step, msg.text);
+      break;
     case 'vote':
       if (requireTurn(step, actor, msg.turn, 'other')) vote(step, actor, msg.answer);
       break;
@@ -361,9 +366,11 @@ function startPlay(step: Step): void {
   const room = step.room;
   room.phase = 'playing';
   room.game = {
-    turn: { number: 0, activeId: '', endsAt: null, votes: new Map(), pending: null },
+    turn: { number: 0, activeId: '', question: null, endsAt: null, votes: new Map(), pending: null },
     finished: [],
     stats: new Map(room.seats.map((id) => [id, { questions: 0, wrongGuesses: 0, hint: null }])),
+    questions: new Map(room.seats.map((id) => [id, []])),
+    guesses: [],
   };
   advanceTurn(step, room.seats.includes(room.hostId) ? room.hostId : room.seats[room.seats.length - 1]!);
 }
@@ -387,6 +394,7 @@ function advanceTurn(step: Step, from: UserId): void {
   game.turn = {
     number: game.turn.number + 1,
     activeId: next,
+    question: null,
     endsAt: seconds > 0 ? step.now + seconds * 1000 : null,
     votes: new Map(),
     pending: null,
@@ -419,6 +427,32 @@ function requireTurn(step: Step, actor: UserId, turn: number, who: 'active' | 'o
   return true;
 }
 
+// The active player can type the question, so that it goes into the history.
+function ask(step: Step, value: unknown): void {
+  const text = cleanText(value, MAX_QUESTION_LENGTH);
+  if (!text) {
+    step.fail('bad_text', `Write 1 to ${MAX_QUESTION_LENGTH} characters.`);
+    return;
+  }
+  step.room.game!.turn.question = text;
+  step.change();
+}
+
+export function tally(votes: Map<UserId, Answer>): Record<Answer, number> {
+  const out = { yes: 0, no: 0, maybe: 0 };
+  for (const answer of votes.values()) out[answer] += 1;
+  return out;
+}
+
+// Puts the question of the current turn into the history of the active player.
+function recordQuestion(room: Room): void {
+  const game = room.game!;
+  const { activeId, number, question, votes } = game.turn;
+  const list = game.questions.get(activeId) ?? [];
+  list.push({ turn: number, text: question, tally: tally(votes) });
+  game.questions.set(activeId, list);
+}
+
 function vote(step: Step, actor: UserId, answer: unknown): void {
   if (answer !== 'yes' && answer !== 'no' && answer !== 'maybe') {
     step.fail('bad_message', 'The answer must be yes, no or maybe.');
@@ -435,6 +469,7 @@ function passTurn(step: Step, counted: boolean): void {
   if (counted) {
     const stats = game.stats.get(active);
     if (stats) stats.questions += 1;
+    recordQuestion(step.room);
     step.emit({ kind: 'pass', userId: active });
   }
   advanceTurn(step, active);
@@ -535,6 +570,8 @@ function resolveGuess(step: Step, correct: boolean, text: string): void {
   const active = game.turn.activeId;
   const stats = game.stats.get(active)!;
   stats.questions += 1;
+  recordQuestion(room);
+  game.guesses.push({ turn: game.turn.number, userId: active, text, correct });
   game.turn.pending = null;
   if (correct) {
     game.finished.push(active);
