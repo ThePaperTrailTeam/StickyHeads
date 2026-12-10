@@ -21,10 +21,13 @@ export function playCenter(view: RoomView): string {
   const who = turn.activeId === view.you ? 'Your turn' : `${esc(nameOf(view, turn.activeId))} asks`;
   const timer = turn.endsAt ? `<span class="timer" data-ends="${turn.endsAt}"></span>` : '';
   const question = turn.question ? `<div class="center-question">${esc(turn.question)}</div>` : '';
+  const hint = view.seats.find((s) => s.id === view.you)?.hint;
+  const myHint = hint ? `<div class="center-hint"><b>Your hint</b> ${esc(hint)}</div>` : '';
   return `<div class="center-sub">Turn ${turn.number}${timer}</div>
     <div class="center-title ${turn.activeId === view.you ? 'center-mine' : ''}">${who}</div>
     ${question}
-    ${tally(view)}`;
+    ${tally(view)}
+    ${myHint}`;
 }
 
 function approvalPanel(view: RoomView): string {

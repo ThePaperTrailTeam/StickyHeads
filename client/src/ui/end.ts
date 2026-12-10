@@ -28,7 +28,7 @@ export function endPanel(view: RoomView): string {
       <span class="place place-${ok ? Math.min(r.place, 4) : 'miss'}">${ordinal(r.place)}</span>
       ${avatar(r, 36)}
       <div class="score-main">
-        <div class="score-name">${esc(r.id === view.you ? `${r.name} (you)` : r.name)}</div>
+        <div class="score-name">${r.id === view.you ? 'You' : esc(r.name)}</div>
         <div class="score-was"><span class="note-chip ${ok ? 'note-chip-done' : ''}">${esc(r.note)}</span><small>by ${esc(nameOf(view, r.writerId))}</small></div>
         <div class="score-stats">${plural(r.questions, 'question', 'questions')}, ${plural(r.wrongGuesses, 'wrong guess', 'wrong guesses')}${ok ? '' : ', no right guess'}</div>
       </div>

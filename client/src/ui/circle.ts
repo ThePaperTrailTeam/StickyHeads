@@ -17,17 +17,31 @@ export function tilt(id: string): number {
   return ((hash(id) % 9) - 4) * 1.2;
 }
 
-// A table with 9 or more players uses smaller avatars and more height.
+// A table with 9 or more players uses smaller avatars.
 export const DENSE_COUNT = 9;
 
 // The size of one seat unit, in percent of the table width and height.
-// The seats become smaller when more players sit at the table, so that a
-// note does not cover the name of the next seat.
+// The avatars sit on the rim of the table, so the rim becomes smaller when
+// the seats become larger. The unit is the largest size at which a note
+// does not cover the name of the next seat.
 export function seatUnits(count: number): { w: number; h: number } {
-  if (count < 5) return { w: 2.5, h: 2.75 };
+  const cap = { w: 2.5, h: 2.6 };
+  if (count < 5) return cap;
   const gap = Math.sin((2 * Math.PI) / count);
   const dense = count >= DENSE_COUNT;
-  return { w: Math.min(2.5, 3.9 * gap), h: Math.min(2.75, (dense ? 3.4 : 2.83) * gap) };
+  // The height of a seat that must stay free, and the distance from the
+  // top of the note to the centre of the avatar, in seat units.
+  const seat = dense ? 9.3 : 11;
+  const anchor = dense ? 5.7 : 6.55;
+  const w = (100 * gap) / (2 * (9 + 5.3 * gap));
+  const h = (100 * gap) / (2 * (seat + anchor * gap));
+  return { w: Math.min(cap.w, w), h: Math.min(cap.h, h) };
+}
+
+// The columns of the seat grid on a narrow screen.
+export function gridColumns(count: number): number {
+  if (count === 4) return 2;
+  return Math.min(Math.max(count, 2), 3);
 }
 
 // The size step of the note text. A longer name gets smaller letters.
@@ -124,12 +138,15 @@ function seatHtml(view: RoomView, seat: SeatView, index: number, style: string):
     seat.connected ? '' : 'seat-away',
     voted ? 'seat-voted' : '',
   ].join(' ');
-  const hint = seat.hint ? `<div class="seat-hint"><b>Hint</b> ${esc(seat.hint)}</div>` : '';
+  // The viewer reads the own hint in the centre of the table.
+  const hint =
+    seat.hint && seat.id !== view.you ? `<div class="seat-hint"><b>Hint</b> ${esc(seat.hint)}</div>` : '';
   const turnTag = active ? `<span class="turn-tag">${seat.id === view.you ? 'Your turn' : 'Asks now'}</span>` : '';
-  return `<div class="${cls}" style="${style}" data-seat="${esc(seat.id)}">
-    ${noteHtml(view, seat, index)}
+  const note = noteHtml(view, seat, index);
+  return `<div class="${cls} ${note ? '' : 'seat-bare'}" style="${style}" data-seat="${esc(seat.id)}">
+    ${note}
     <div class="seat-face">${avatar(seat)}${active ? '<span class="ring"></span>' : ''}${voted ? '<span class="voted" title="Answered"></span>' : ''}</div>
-    <div class="seat-name">${esc(seat.id === view.you ? `${seat.name} (you)` : seat.name)}</div>
+    <div class="seat-name">${seat.id === view.you ? 'You' : esc(seat.name)}</div>
     <div class="seat-badges">${turnTag}${badges(view, seat)}</div>
     ${hint}
   </div>`;
@@ -143,7 +160,9 @@ export function renderTable(view: RoomView, center: string, compact: boolean): s
   const me = view.seats.findIndex((s) => s.id === view.you);
   if (compact) {
     const cards = view.seats.map((seat, i) => seatHtml(view, seat, i, '')).join('');
-    return `<div class="table table-grid"><div class="table-center">${center}</div><div class="grid">${cards}</div></div>`;
+    const cols = gridColumns(view.seats.length);
+    const rows = Math.max(1, Math.ceil(view.seats.length / cols));
+    return `<div class="table table-grid"><div class="table-center">${center}</div><div class="grid" style="--cols:${cols};--rows:${rows}">${cards}</div></div>`;
   }
   const count = view.seats.length;
   const seats = view.seats
@@ -154,5 +173,7 @@ export function renderTable(view: RoomView, center: string, compact: boolean): s
     .join('');
   const unit = seatUnits(count);
   const dense = count >= DENSE_COUNT ? 'table-dense' : '';
-  return `<div class="table table-circle ${dense}" data-count="${count}" style="--uw:${unit.w.toFixed(2)};--uh:${unit.h.toFixed(2)}"><div class="felt"></div><div class="seats"><div class="table-center">${center}</div>${seats}</div></div>`;
+  // The lobby has no notes, so the table can use the room above the seats.
+  const bare = view.phase === 'lobby' ? 'table-bare' : '';
+  return `<div class="table table-circle ${dense} ${bare}" data-count="${count}" style="--uw:${unit.w.toFixed(2)};--uh:${unit.h.toFixed(2)}"><div class="felt"></div><div class="seats"><div class="table-center">${center}</div>${seats}</div></div>`;
 }

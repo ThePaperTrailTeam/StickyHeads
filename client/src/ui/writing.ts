@@ -25,7 +25,7 @@ function writers(view: RoomView): string {
       return `<li class="${done ? 'is-done' : 'is-writing'}">${avatar(s, 28)}<span class="who">${esc(nameOf(view, s.id))}</span><span class="state">${done ? 'Done' : 'Writing'}</span></li>`;
     })
     .join('');
-  return `<div class="panel">
+  return `<div class="panel writers-panel">
     <h3>${head}</h3>
     <ul class="writers">${rows}</ul>
   </div>`;
