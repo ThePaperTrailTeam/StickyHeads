@@ -1,0 +1,6 @@
+# Add this site block to /etc/caddy/Caddyfile on `front`, then run
+# `sudo systemctl reload caddy`. Caddy forwards WebSocket upgrades without
+# more configuration.
+stickyheads.130.61.124.214.sslip.io {
+	reverse_proxy 100.120.21.36:3000
+}
