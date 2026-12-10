@@ -18,8 +18,8 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const staticDir = resolve(process.env.STATIC_DIR ?? findClientDist());
 
 function findClientDist(): string {
-  // From src/ when run with tsx, and from dist/server/src/ when built.
-  for (const up of ['../../client/dist', '../../../../client/dist']) {
+  // From server/src/ when run with tsx, and from server/dist/ when built.
+  for (const up of ['../../client/dist']) {
     const dir = resolve(here, up);
     if (existsSync(dir)) return dir;
   }
