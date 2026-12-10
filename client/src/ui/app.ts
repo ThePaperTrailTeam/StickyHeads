@@ -22,6 +22,8 @@ export class App {
   private net: Net | null = null;
   private readonly drafts = new Map<string, string>();
   private lastTurn = 0;
+  private shell = '';
+  private readonly slotHtml = new Map<string, string>();
 
   constructor(private readonly root: HTMLElement) {
     root.addEventListener('click', (e) => this.onClick(e));
@@ -113,24 +115,41 @@ export class App {
     while (box.children.length > 4) box.firstElementChild?.remove();
   }
 
+  // Replaces only the parts of the page whose HTML changed. A button that
+  // did not change stays the same element, so a tap on it is not lost when
+  // a new view arrives.
   private render(): void {
     const focus = this.saveFocus();
-    this.root.innerHTML = this.html();
+    const parts = this.parts();
+    const shell = parts.shell;
+    if (this.shell !== shell) {
+      this.root.innerHTML = shell;
+      this.shell = shell;
+      this.slotHtml.clear();
+    }
+    for (const [name, html] of Object.entries(parts.slots)) {
+      const slot = this.root.querySelector<HTMLElement>(`[data-slot="${name}"]`);
+      if (slot && this.slotHtml.get(name) !== html) {
+        slot.innerHTML = html;
+        this.slotHtml.set(name, html);
+      }
+    }
     this.restoreFocus(focus);
     this.updateTimers();
   }
 
-  private html(): string {
+  private parts(): { shell: string; slots: Record<string, string> } {
     const view = this.view;
-    if (!view) {
-      const text =
-        this.status === 'failed'
-          ? `Could not join the game. ${esc(this.statusDetail)}`
-          : this.status === 'retrying'
-            ? 'Connection lost. Trying again...'
-            : 'Joining the game...';
-      return `<div class="splash"><div class="note note-splash">???</div><p>${text}</p></div>`;
-    }
+    if (!view) return { shell: this.html(), slots: {} };
+    const myTurn = view.turn?.activeId === view.you;
+    const shell = `<div data-slot="banner"></div><div class="layout ${myTurn ? 'my-turn' : ''} phase-${view.phase}">
+      <main class="stage" data-slot="stage"></main>
+      <aside class="side"><div data-slot="panel" class="slot"></div><div data-slot="history" class="slot"></div></aside>
+    </div>`;
+    return { shell, slots: this.slots(view) };
+  }
+
+  private slots(view: RoomView): Record<string, string> {
     const compact = window.innerWidth < COMPACT_WIDTH;
     let center = '';
     let panel = '';
@@ -152,16 +171,29 @@ export class App {
         panel = endPanel(view);
         break;
     }
-    const banner =
-      this.status === 'retrying' ? '<div class="banner">Connection lost. Trying again...</div>' : '';
-    const myTurn = view.turn?.activeId === view.you;
     const spectators = view.spectators.length
       ? `<p class="spectators">Watching: ${view.spectators.map((s) => esc(s.name)).join(', ')}</p>`
       : '';
-    return `${banner}<div class="layout ${myTurn ? 'my-turn' : ''} phase-${view.phase}">
-      <main class="stage">${renderTable(view, center, compact)}${spectators}</main>
-      <aside class="side">${panel}${historyPanel(view)}</aside>
-    </div>`;
+    return {
+      banner: this.status === 'retrying' ? '<div class="banner">Connection lost. Trying again...</div>' : '',
+      stage: renderTable(view, center, compact) + spectators,
+      panel,
+      history: historyPanel(view),
+    };
+  }
+
+  private html(): string {
+    const view = this.view;
+    if (!view) {
+      const text =
+        this.status === 'failed'
+          ? `Could not join the game. ${esc(this.statusDetail)}`
+          : this.status === 'retrying'
+            ? 'Connection lost. Trying again...'
+            : 'Joining the game...';
+      return `<div class="splash"><div class="note note-splash">???</div><p>${text}</p></div>`;
+    }
+    return '';
   }
 
   private updateTimers(): void {
