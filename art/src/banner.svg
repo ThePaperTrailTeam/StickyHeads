@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1520 560" width="1520" height="560">
+  <title>Sticky Heads banner</title>
+  <defs>
+    <style>
+      .n { font-family: "Marker Felt", "Chalkboard SE", "Comic Sans MS", cursive; fill: #412402; text-anchor: middle; }
+      .t { font-family: "Arial Rounded MT Bold", "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-weight: bold; }
+    </style>
+    <g id="face">
+      <circle cx="-24" cy="14" r="7" fill="#2C2C2A"/>
+      <circle cx="24" cy="14" r="7" fill="#2C2C2A"/>
+      <path d="M-20 38 Q0 53 20 38" fill="none" stroke="#2C2C2A" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g id="note">
+      <rect x="-80" y="-169" width="170" height="140" rx="5" fill="#000000" opacity="0.28"/>
+      <rect x="-85" y="-175" width="170" height="140" rx="5" fill="#FAC775"/>
+      <path d="M-85 -151 v-19 a5 5 0 0 1 5 -5 h160 a5 5 0 0 1 5 5 v19 z" fill="#EF9F27"/>
+    </g>
+  </defs>
+  <rect width="1520" height="560" rx="28" fill="#2C2C2A"/>
+  <text x="90" y="282" font-size="118" class="t"><tspan fill="#FAC775">Sticky</tspan><tspan fill="#F1EFE8" dx="0.26em">Heads</tspan></text>
+  <text x="93" y="352" font-size="35" class="t" fill="#B4B2A9">Everyone knows who you are. Except you.</text>
+  <g transform="translate(1000 358) scale(1)">
+    <circle r="70" fill="#5DCAA5"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(5 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-80" font-size="46" class="n">Robot</text>
+    </g>
+  </g>
+  <g transform="translate(1200 340) scale(1.2)">
+    <circle r="84" fill="none" stroke="#F0997B" stroke-width="9"/>
+    <circle r="70" fill="#85B7EB"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(-5 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-74" font-size="76" class="n">???</text>
+    </g>
+  </g>
+  <g transform="translate(1400 358) scale(1)">
+    <circle r="70" fill="#ED93B1"/>
+    <use xlink:href="#face"/>
+    <g transform="rotate(-4 0 -105)">
+      <use xlink:href="#note"/>
+      <text x="0" y="-80" font-size="46" class="n">Wizard</text>
+    </g>
+  </g>
+</svg>

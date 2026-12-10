@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Sticky Heads</title>
+  <rect width="64" height="64" rx="12" fill="#2C2C2A"/>
+  <circle cx="32" cy="42" r="17.5" fill="#85B7EB" stroke="#F0997B" stroke-width="3"/>
+  <circle cx="25" cy="46" r="2.6" fill="#2C2C2A"/>
+  <circle cx="39" cy="46" r="2.6" fill="#2C2C2A"/>
+  <g transform="rotate(-5 32 22)">
+    <rect x="13" y="4" width="38" height="29" rx="2" fill="#FAC775"/>
+    <rect x="13" y="4" width="38" height="5" rx="2" fill="#EF9F27"/>
+    <g fill="none" stroke="#412402" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M26 16.5 C26 10.5 38 10.5 38 16.5 C38 20.5 32 20.5 32 24"/>
+      <circle cx="32" cy="29.3" r="2.5" fill="#412402" stroke="none"/>
+    </g>
+  </g>
+</svg>
