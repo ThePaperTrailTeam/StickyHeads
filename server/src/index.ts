@@ -92,6 +92,8 @@ function serveStatic(path: string, res: ServerResponse): void {
     res.writeHead(403).end();
     return;
   }
+  // "/terms" serves "terms.html" when that file exists.
+  if (!extname(file) && existsSync(`${file}.html`)) file = `${file}.html`;
   if (!existsSync(file) || statSync(file).isDirectory()) file = join(staticDir, 'index.html');
   if (!existsSync(file)) {
     res.writeHead(404, { 'Content-Type': 'text/plain' }).end('The client is not built.');
