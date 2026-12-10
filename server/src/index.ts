@@ -128,6 +128,9 @@ server.on('upgrade', (req, socket, head) => {
     return;
   }
   wss.handleUpgrade(req, socket, head, (ws) => {
+    const alive = ws as typeof ws & { alive?: boolean };
+    alive.alive = true;
+    ws.on('pong', () => (alive.alive = true));
     hub.open(ws);
     ws.on('message', (data, isBinary) => {
       if (isBinary) return;
@@ -150,11 +153,6 @@ setInterval(() => {
     ws.ping();
   }
 }, 30_000).unref();
-wss.on('connection', (ws) => {
-  const alive = ws as typeof ws & { alive?: boolean };
-  alive.alive = true;
-  ws.on('pong', () => (alive.alive = true));
-});
 
 server.listen(port, host, () => {
   console.log(`Sticky Heads listens on http://${host}:${port}, static files from ${staticDir}`);
