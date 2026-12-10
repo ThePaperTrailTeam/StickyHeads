@@ -137,6 +137,13 @@ port 5173.
    host, and add the OAuth2 redirect `https://127.0.0.1`. Then turn on
    Activities.
 
+## Terms and privacy
+
+The game service has a
+[Terms of Service](https://stickyheads.130.61.124.214.sslip.io/terms) and a
+[Privacy Policy](https://stickyheads.130.61.124.214.sslip.io/privacy). The
+sources are in `client/public/`. The game keeps no data after a game ends.
+
 ## Licence
 
 GPL-3.0. See [LICENSE](LICENSE).
