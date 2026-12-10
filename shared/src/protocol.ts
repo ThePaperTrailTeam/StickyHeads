@@ -26,7 +26,7 @@ export type ClientMessage =
   | { t: 'guess'; turn: number; text: string }
   | { t: 'pass'; turn: number }
   | { t: 'approve'; turn: number; ok: boolean }
-  | { t: 'hint'; turn: number; text: string }
+  | { t: 'hint'; target: string; text: string }
   | { t: 'end' }
   | { t: 'again' }
   | { t: 'ping' };
@@ -83,6 +83,8 @@ export interface SeatView extends PersonView {
   questions: number;
   wrongGuesses: number;
   hint: string | null;
+  // True when the viewer wrote this note and can give a hint now.
+  askHint: boolean;
 }
 
 export interface TurnView {
@@ -93,8 +95,6 @@ export interface TurnView {
   voters: string[];
   myVote: Answer | null;
   pending: { text: string; approverId: string; endsAt: number } | null;
-  // True when the viewer is the writer of the active note and can give a hint now.
-  canHint: boolean;
 }
 
 export interface WritingView {
