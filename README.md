@@ -66,7 +66,7 @@ Discord client (iframe)
 Caddy on `front` (public HTTPS)
    |  reverse_proxy over Tailscale
    v
-Docker container on `minecraft` (Node 22)
+Docker container on `monitor` (Node 22)
    - the built client
    - POST /api/token   OAuth2 code exchange
    - GET  /api/health  health check
@@ -123,12 +123,14 @@ port 5173.
 
 1. Copy the repository to `/opt/stickyheads` on the server.
 2. Make `/opt/stickyheads/.env` from `.env.example`. Put the Client Secret
-   from the OAuth2 page of the Discord Developer Portal in it. Run
-   `chmod 600 .env`. The secret never goes into the repository.
-3. Build and start the container:
+   from the OAuth2 page of the Discord Developer Portal in it, and set
+   `BIND_IP` to the Tailscale address of the server. Run `chmod 600 .env`.
+   The secret never goes into the repository.
+3. Build and start the container (the server needs the Docker Compose
+   plugin):
 
    ```bash
-   docker compose -f deploy/compose.yml up -d --build
+   docker compose --env-file .env -f deploy/compose.yml up -d --build
    ```
 
 4. Add `deploy/Caddyfile.site` to the Caddy configuration of the public

@@ -23,9 +23,9 @@ Discord client (iframe, <client_id>.discordsays.com)
    |  /.proxy/...  (Discord URL mapping "/" -> stickyheads host)
    v
 Caddy on `front` (public HTTPS, ports 80 and 443)
-   |  reverse_proxy 100.120.21.36:3000 over Tailscale
+   |  reverse_proxy 100.66.240.112:3000 over Tailscale
    v
-Docker container `stickyheads` on `minecraft` (port 3000, Tailscale IP only)
+Docker container `stickyheads` on `monitor` (port 3000, Tailscale IP only)
    - serves the built client (static files)
    - POST /api/token   (OAuth2 code exchange, uses the client secret)
    - GET  /api/health  (for Uptime Kuma)
@@ -34,7 +34,7 @@ Docker container `stickyheads` on `minecraft` (port 3000, Tailscale IP only)
 
 - One Node process serves the client and the server. Caddy then has one
   upstream, and Discord needs one URL mapping (`/`).
-- The container binds `100.120.21.36:3000` only. No port opens on the
+- The container binds `100.66.240.112:3000` only. No port opens on the
   public security list `mc-sl`.
 - The client secret is in `/opt/stickyheads/.env` on the VM (mode 600).
   The repository holds `.env.example` with empty values only.
@@ -372,24 +372,27 @@ under the note of the guesser.
 
 ## 9. Deployment
 
-1. Build the image on the VM: `docker compose -f deploy/compose.yml up -d
-   --build` in `/opt/stickyheads`. The VM is arm64, so it builds there.
+1. Build the image on the VM: `docker compose --env-file .env -f
+   deploy/compose.yml up -d --build` in `/opt/stickyheads`. The game ran on
+   `minecraft` (arm64) first. Since 2026-12-10 it runs on `monitor`
+   (x86_64), and the image builds there.
 2. Add the site block to `/etc/caddy/Caddyfile` on `front`, and to
    `micro/Caddyfile` in OracleMinecraft:
 
    ```
    stickyheads.130.61.124.214.sslip.io {
-   	reverse_proxy 100.120.21.36:3000
+   	reverse_proxy 100.66.240.112:3000
    }
    ```
 
 3. In the Discord Developer Portal: URL mapping `/` to
    `stickyheads.130.61.124.214.sslip.io`, and the OAuth2 redirect
    `https://127.0.0.1`.
-4. Add an HTTP monitor for `/api/health` in Uptime Kuma.
+4. `/api/health` is ready for an uptime monitor. Uptime Kuma is removed,
+   so no monitor checks it now.
 
 The work does not touch Crafty, `/opt/crafty`, `idle-keeper.service`,
-Tailscale Serve port 443, or the security list `mc-sl`.
+Tailscale Serve, or the security list `mc-sl`.
 
 ## 10. Commit plan
 
