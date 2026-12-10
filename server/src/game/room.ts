@@ -21,6 +21,8 @@ import type { Person, Room, UserId } from './types.js';
 
 // A person with no open socket for this time leaves the room.
 export const LEAVE_AFTER_MS = 60_000;
+// The turn moves on when the active player has no socket for this time.
+export const SKIP_ACTIVE_AFTER_MS = 10_000;
 
 export interface Profile {
   id: UserId;
@@ -158,8 +160,12 @@ function pickNewHost(room: Room, leaving: UserId): UserId | null {
 }
 
 // Phase rules that run before a player loses the seat.
-// The later steps of the game add rules here.
-function leaveSeat(_step: Step, _id: UserId): void {}
+function leaveSeat(step: Step, id: UserId): void {
+  const game = step.room.game;
+  if (step.room.phase === 'playing' && game && game.turn.activeId === id) {
+    advanceTurn(step, id);
+  }
+}
 
 // Phase rules that run after the circle changed.
 function afterSeatsChanged(step: Step): void {
@@ -197,6 +203,7 @@ export function tick(room: Room, now: number): Outcome {
       leave(step, person.id);
     }
   }
+  if (room.phase === 'playing' && room.game) tickTurn(step);
   return step.done();
 }
 
@@ -258,6 +265,12 @@ export function apply(
       break;
     case 'write':
       if (requirePhase(step, 'writing') && requireSeat(step, actor)) write(step, actor, msg.text);
+      break;
+    case 'vote':
+      if (requireTurn(step, actor, msg.turn, 'other')) vote(step, actor, msg.answer);
+      break;
+    case 'pass':
+      if (requireTurn(step, actor, msg.turn, 'active')) passTurn(step, true);
       break;
     default:
       step.fail('bad_message', 'This message is not known.');
@@ -322,8 +335,104 @@ function write(step: Step, actor: UserId, value: unknown): void {
   if (allNotesWritten(room)) startPlay(step);
 }
 
-// Starts the play phase. The next steps of the game fill this in.
+// Starts the play phase. The player after the host asks first.
 function startPlay(step: Step): void {
-  step.room.phase = 'playing';
+  const room = step.room;
+  room.phase = 'playing';
+  room.game = {
+    turn: { number: 0, activeId: '', endsAt: null, votes: new Map(), pending: null },
+    finished: [],
+    stats: new Map(room.seats.map((id) => [id, { questions: 0, wrongGuesses: 0, hint: null }])),
+  };
+  advanceTurn(step, room.seats.includes(room.hostId) ? room.hostId : room.seats[room.seats.length - 1]!);
+}
+
+function isFinished(room: Room, id: UserId): boolean {
+  return room.game?.finished.includes(id) ?? false;
+}
+
+// Gives the turn to the next player clockwise after `from` who did not
+// guess the name yet. A player with a socket comes first.
+function advanceTurn(step: Step, from: UserId): void {
+  const room = step.room;
+  const game = room.game!;
+  const open = (id: UserId) => id !== from && !isFinished(room, id);
+  const next =
+    findClockwise(room.seats, from, (id) => open(id) && isConnected(room.people.get(id))) ??
+    findClockwise(room.seats, from, open) ??
+    (room.seats.includes(from) && !isFinished(room, from) ? from : null);
+  if (!next) return;
+  const seconds = room.settings.turnSeconds;
+  game.turn = {
+    number: game.turn.number + 1,
+    activeId: next,
+    endsAt: seconds > 0 ? step.now + seconds * 1000 : null,
+    votes: new Map(),
+    pending: null,
+  };
   step.change();
+}
+
+// Checks that `actor` can act on the current turn.
+// 'active' is the player whose turn it is. 'other' is any other player.
+function requireTurn(step: Step, actor: UserId, turn: number, who: 'active' | 'other'): boolean {
+  const room = step.room;
+  if (!requirePhase(step, 'playing') || !requireSeat(step, actor)) return false;
+  const current = room.game!.turn;
+  if (turn !== current.number) {
+    step.fail('old_turn', 'This turn is over.');
+    return false;
+  }
+  if (who === 'active' && current.activeId !== actor) {
+    step.fail('not_your_turn', 'It is not your turn.');
+    return false;
+  }
+  if (who === 'other' && current.activeId === actor) {
+    step.fail('not_allowed', 'You cannot answer your own question.');
+    return false;
+  }
+  if (who === 'active' && current.pending) {
+    step.fail('not_allowed', 'Wait for the writer to answer.');
+    return false;
+  }
+  return true;
+}
+
+function vote(step: Step, actor: UserId, answer: unknown): void {
+  if (answer !== 'yes' && answer !== 'no' && answer !== 'maybe') {
+    step.fail('bad_message', 'The answer must be yes, no or maybe.');
+    return;
+  }
+  step.room.game!.turn.votes.set(actor, answer);
+  step.change();
+}
+
+// Ends the turn of the active player. The question counts when `counted` is true.
+function passTurn(step: Step, counted: boolean): void {
+  const game = step.room.game!;
+  const active = game.turn.activeId;
+  if (counted) {
+    const stats = game.stats.get(active);
+    if (stats) stats.questions += 1;
+    step.emit({ kind: 'pass', userId: active });
+  }
+  advanceTurn(step, active);
+}
+
+function tickTurn(step: Step): void {
+  const room = step.room;
+  const turn = room.game!.turn;
+  const active = room.people.get(turn.activeId);
+  if (turn.pending) return;
+  if (turn.endsAt !== null && step.now >= turn.endsAt) {
+    passTurn(step, true);
+    return;
+  }
+  if (
+    active &&
+    active.disconnectedAt !== null &&
+    step.now - active.disconnectedAt >= SKIP_ACTIVE_AFTER_MS
+  ) {
+    passTurn(step, false);
+  }
 }

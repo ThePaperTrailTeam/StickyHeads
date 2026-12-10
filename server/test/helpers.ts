@@ -19,3 +19,14 @@ export function act(room: Room, actor: string, msg: ClientMessage, now = 0): Out
   if (out.error) throw new Error(`${actor} ${msg.t}: ${out.error.code}`);
   return out;
 }
+
+// A room in the play phase. Each player writes `Name of <target>`.
+export function playing(ids: string[], now = 0): Room {
+  const room = lobby(ids, now);
+  act(room, ids[0]!, { t: 'start' }, now);
+  ids.forEach((id, i) => {
+    const target = ids[(i + 1) % ids.length]!;
+    act(room, id, { t: 'write', text: `Name of ${target}` }, now);
+  });
+  return room;
+}
