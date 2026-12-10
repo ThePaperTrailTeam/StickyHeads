@@ -4,6 +4,7 @@ import {
   CATEGORIES,
   HINT_AFTER_MAX,
   HINT_AFTER_MIN,
+  MAX_PLAYERS,
   MAX_CUSTOM_CATEGORY_LENGTH,
   MIN_PLAYERS,
   TURN_SECONDS,
@@ -17,24 +18,31 @@ function seconds(s: number): string {
 }
 
 export function lobbyCenter(view: RoomView): string {
-  return `<div class="center-title">Lobby</div>
-    <div class="center-sub">${view.seats.length} of 12 players</div>
-    <div class="center-sub">Category: ${esc(categoryLabel(view.settings))}</div>`;
+  const count = view.seats.length;
+  return `<div class="wordmark"><span>Sticky</span> Heads</div>
+    <div class="center-sub">${count} of ${MAX_PLAYERS} players</div>
+    <div class="chip">${esc(categoryLabel(view.settings))}</div>`;
 }
+
+const HOW = `<ol class="steps">
+  <li>The player before you picks your name.</li>
+  <li>You see each note but your own.</li>
+  <li>Ask yes or no questions. Guess who you are.</li>
+</ol>`;
 
 export function lobbyPanel(view: RoomView): string {
   const host = view.hostId === view.you;
   const s = view.settings;
-  const intro = `<p class="muted">Each person who opens the activity gets a seat. The player before you picks your name.</p>`;
   if (!host) {
     return `<div class="panel">
+      <p class="eyebrow">Lobby</p>
       <h2>Waiting for ${esc(nameOf(view, view.hostId))} to start</h2>
-      ${intro}
-      <ul class="facts">
-        <li>Category: <b>${esc(categoryLabel(s))}</b></li>
-        <li>Turn timer: <b>${seconds(s.turnSeconds)}</b></li>
-        <li>Hints: <b>${s.hints ? `on, after ${s.hintAfter} wrong guesses` : 'off'}</b></li>
-      </ul>
+      ${HOW}
+      <dl class="facts">
+        <div><dt>Category</dt><dd>${esc(categoryLabel(s))}</dd></div>
+        <div><dt>Turn timer</dt><dd>${seconds(s.turnSeconds)}</dd></div>
+        <div><dt>Hints</dt><dd>${s.hints ? `After ${s.hintAfter} wrong guesses` : 'Off'}</dd></div>
+      </dl>
     </div>`;
   }
   const options = CATEGORIES.map(
@@ -48,22 +56,23 @@ export function lobbyPanel(view: RoomView): string {
     .join('');
   const enough = view.seats.length >= MIN_PLAYERS;
   return `<div class="panel">
+    <p class="eyebrow">Lobby</p>
     <h2>Set up the game</h2>
-    ${intro}
+    ${HOW}
     <form class="settings" data-form="settings">
-      <label>Category<select name="category" data-action="settings">${options}</select></label>
+      <label class="field-wide">Category<select name="category" data-action="settings">${options}</select></label>
       ${
         s.category === 'custom'
-          ? `<label>Your category<input name="customCategory" data-key="custom" maxlength="${MAX_CUSTOM_CATEGORY_LENGTH}" value="${esc(s.customCategory ?? '')}" placeholder="Cartoon dogs" data-action-change="settings"></label>`
+          ? `<label class="field-wide">Your category<input name="customCategory" data-key="custom" maxlength="${MAX_CUSTOM_CATEGORY_LENGTH}" value="${esc(s.customCategory ?? '')}" placeholder="Cartoon dogs" data-action-change="settings"></label>`
           : ''
       }
       <label>Turn timer<select name="turnSeconds" data-action="settings">${timers}</select></label>
-      <label class="check"><input type="checkbox" name="hints" ${s.hints ? 'checked' : ''} data-action="settings"> Hints</label>
       <label>Hint after wrong guesses<select name="hintAfter" data-action="settings" ${s.hints ? '' : 'disabled'}>${hintAfter}</select></label>
+      <label class="check field-wide"><input type="checkbox" name="hints" ${s.hints ? 'checked' : ''} data-action="settings"> Hints from the writer</label>
     </form>
-    <div class="row">
+    <div class="row row-actions">
       <button class="btn" data-action="shuffle">Shuffle seats</button>
-      <button class="btn btn-primary" data-action="start" ${enough ? '' : 'disabled'}>Start game</button>
+      <button class="btn btn-primary btn-wide" data-action="start" ${enough ? '' : 'disabled'}>Start game</button>
     </div>
     ${enough ? '' : `<p class="muted">You need ${MIN_PLAYERS} players or more.</p>`}
   </div>`;

@@ -20,9 +20,9 @@ export function playCenter(view: RoomView): string {
   const turn = view.turn!;
   const who = turn.activeId === view.you ? 'Your turn' : `${esc(nameOf(view, turn.activeId))} asks`;
   const timer = turn.endsAt ? `<span class="timer" data-ends="${turn.endsAt}"></span>` : '';
-  const question = turn.question ? `<div class="center-question">"${esc(turn.question)}"</div>` : '';
-  return `<div class="center-sub">Turn ${turn.number} ${timer}</div>
-    <div class="center-title">${who}</div>
+  const question = turn.question ? `<div class="center-question">${esc(turn.question)}</div>` : '';
+  return `<div class="center-sub">Turn ${turn.number}${timer}</div>
+    <div class="center-title ${turn.activeId === view.you ? 'center-mine' : ''}">${who}</div>
     ${question}
     ${tally(view)}`;
 }
@@ -31,10 +31,10 @@ function approvalPanel(view: RoomView): string {
   const turn = view.turn!;
   const p = turn.pending!;
   const seat = view.seats.find((s) => s.id === turn.activeId);
-  return `<div class="panel panel-ask">
+  return `<div class="panel panel-ask actionbar">
     <h2>Close enough?</h2>
     <p>${esc(nameOf(view, turn.activeId))} guessed <b>${esc(p.text)}</b>. The note says <b>${esc(seat?.note ?? '')}</b>.</p>
-    <div class="row">
+    <div class="row row-split">
       <button class="btn btn-yes" data-action="approve" data-ok="1">Yes, count it</button>
       <button class="btn btn-no" data-action="approve" data-ok="0">No</button>
     </div>
@@ -45,35 +45,38 @@ function approvalPanel(view: RoomView): string {
 function myTurnPanel(view: RoomView, drafts: Drafts): string {
   const turn = view.turn!;
   if (turn.pending) {
-    return `<div class="panel panel-turn">
+    return `<div class="panel panel-turn actionbar">
+      <div class="your-turn">Your turn</div>
       <h2>Your guess: ${esc(turn.pending.text)}</h2>
       <p class="waiting">Waiting for ${esc(nameOf(view, turn.pending.approverId))} to say if it is close enough.</p>
     </div>`;
   }
-  return `<div class="panel panel-turn">
-    <div class="your-turn">Your turn</div>
-    <p class="muted">Ask one yes or no question out loud. Then guess or pass.</p>
+  return `<div class="panel">
+    <h3>Ask out loud</h3>
+    <p class="muted">Ask one yes or no question in voice. You can also type it for your notes.</p>
     <form class="row" data-form="ask">
-      <input name="text" data-key="ask" maxlength="${MAX_QUESTION_LENGTH}" autocomplete="off" placeholder="Type your question for your notes (optional)" value="${esc(drafts.get('ask'))}">
+      <input name="text" data-key="ask" maxlength="${MAX_QUESTION_LENGTH}" autocomplete="off" placeholder="Am I a real person?" value="${esc(drafts.get('ask'))}">
       <button class="btn" type="submit">Save</button>
     </form>
+  </div>
+  <div class="panel panel-turn actionbar">
+    <div class="your-turn">Your turn</div>
     <form class="row" data-form="guess">
       <input name="text" data-key="guess" maxlength="${MAX_GUESS_LENGTH}" autocomplete="off" placeholder="Who are you?" value="${esc(drafts.get('guess'))}">
       <button class="btn btn-primary" type="submit">Guess</button>
+      <button class="btn" type="button" data-action="pass">Pass</button>
     </form>
-    <div class="row"><button class="btn btn-wide" data-action="pass">Pass</button></div>
   </div>`;
 }
 
-function votePanel(view: RoomView): string {
+function votePanel(view: RoomView, bar: boolean): string {
   const turn = view.turn!;
   const mine = turn.myVote;
   const btn = (answer: 'yes' | 'no' | 'maybe', label: string) =>
     `<button class="btn btn-vote btn-${answer} ${mine === answer ? 'picked' : ''}" data-action="vote" data-answer="${answer}" aria-pressed="${mine === answer}">${label}</button>`;
   const finished = view.seats.find((s) => s.id === view.you)?.place;
-  return `<div class="panel">
-    ${finished ? `<p class="ok">You got it. Keep answering for the others.</p>` : ''}
-    <p class="muted">Answer the question of ${esc(nameOf(view, turn.activeId))}.</p>
+  return `<div class="panel panel-vote ${bar ? 'actionbar' : ''}">
+    <p class="vote-label">${finished ? '<span class="ok">You got it.</span> ' : ''}Answer ${esc(nameOf(view, turn.activeId))}</p>
     <div class="votes">${btn('yes', 'Yes')}${btn('no', 'No')}${btn('maybe', 'Maybe')}</div>
   </div>`;
 }
@@ -97,13 +100,15 @@ function hintPanels(view: RoomView, drafts: Drafts): string {
 export function playPanel(view: RoomView, drafts: Drafts): string {
   const turn = view.turn!;
   const parts: string[] = [];
-  if (turn.pending && turn.pending.approverId === view.you) parts.push(approvalPanel(view));
+  // One panel is the action bar. On a narrow screen it stays at the bottom.
+  const approve = turn.pending !== null && turn.pending.approverId === view.you;
+  if (approve) parts.push(approvalPanel(view));
   if (view.youAre === 'spectator') {
     parts.push(`<div class="panel"><p class="muted">You watch this round. You see all the notes. You get a seat in the next round.</p></div>`);
   } else if (turn.activeId === view.you) {
     parts.push(myTurnPanel(view, drafts));
   } else {
-    parts.push(votePanel(view));
+    parts.push(votePanel(view, !approve));
   }
   parts.push(hintPanels(view, drafts));
   if (view.hostId === view.you) {

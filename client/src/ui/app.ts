@@ -142,7 +142,7 @@ export class App {
     const view = this.view;
     if (!view) return { shell: this.html(), slots: {} };
     const myTurn = view.turn?.activeId === view.you;
-    const shell = `<div data-slot="banner"></div><div class="layout ${myTurn ? 'my-turn' : ''} phase-${view.phase}">
+    const shell = `<div data-slot="banner"></div><div class="layout ${myTurn ? 'my-turn' : ''} phase-${view.phase} role-${view.youAre}">
       <main class="stage" data-slot="stage"></main>
       <aside class="side"><div data-slot="panel" class="slot"></div><div data-slot="history" class="slot"></div></aside>
     </div>`;
@@ -172,7 +172,7 @@ export class App {
         break;
     }
     const spectators = view.spectators.length
-      ? `<p class="spectators">Watching: ${view.spectators.map((s) => esc(s.name)).join(', ')}</p>`
+      ? `<p class="spectators"><b>Watching</b> ${view.spectators.map((s) => esc(s.name)).join(', ')}</p>`
       : '';
     return {
       banner: this.status === 'retrying' ? '<div class="banner">Connection lost. Trying again...</div>' : '',
@@ -191,7 +191,7 @@ export class App {
           : this.status === 'retrying'
             ? 'Connection lost. Trying again...'
             : 'Joining the game...';
-      return `<div class="splash"><div class="note note-splash">???</div><p>${text}</p></div>`;
+      return `<div class="splash"><div class="note note-splash note-hidden"><span class="note-text">???</span></div><div class="wordmark"><span>Sticky</span> Heads</div><p>${text}</p></div>`;
     }
     return '';
   }

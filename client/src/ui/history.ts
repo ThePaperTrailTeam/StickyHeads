@@ -21,8 +21,8 @@ export function historyPanel(view: RoomView): string {
     .reverse()
     .map(
       (q) => `<li>
-        <span class="what">${q.text ? esc(q.text) : '<i>Not typed</i>'}</span>
-        <span class="mini-tally">Yes ${q.tally.yes} / No ${q.tally.no} / Maybe ${q.tally.maybe}</span>
+        <span class="what">${q.text ? esc(q.text) : '<i>Asked in voice</i>'}</span>
+        <span class="mini-tally"><b class="tally-yes">Yes ${q.tally.yes}</b><b class="tally-no">No ${q.tally.no}</b><b class="tally-maybe">Maybe ${q.tally.maybe}</b></span>
       </li>`,
     )
     .join('');
@@ -34,7 +34,7 @@ export function historyPanel(view: RoomView): string {
       ${questions ? `<ol class="log">${questions}</ol>` : '<p class="muted">Your questions and their answers show here.</p>'}</section>`
         : ''
     }
-    <section><h3>Guesses</h3>
+    <section><h3>Guesses <small>all players see these</small></h3>
       ${guesses ? `<ol class="log">${guesses}</ol>` : '<p class="muted">No guesses yet.</p>'}</section>
   </div>`;
 }
