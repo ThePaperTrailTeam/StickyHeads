@@ -95,8 +95,9 @@ then `authenticate()`.
 - A user can have more than one socket (two devices). All of them get the
   same view.
 - "Auto-join from the voice channel": each person who opens the Activity
-  joins the room at once. The lobby also shows the voice participants that
-  did not open it yet, from `getInstanceConnectedParticipants()`, in grey.
+  joins the room at once. The lobby does not show voice members that did not
+  open the Activity, because that needs the `rpc.voice.read` scope, which
+  Discord must approve.
 
 ## 4. WebSocket protocol
 
@@ -113,11 +114,12 @@ the server sends the full redacted view after each change.
 | `shuffle` | | host | lobby, ended |
 | `start` | | host | lobby |
 | `write` | `text` (1 to 40 characters) | player | writing |
+| `ask` | `turn`, `text` (optional question, for the history) | active player | playing |
 | `vote` | `turn`, `answer`: `yes`, `no` or `maybe` | player, not active | playing |
 | `guess` | `turn`, `text` | active player | playing |
 | `pass` | `turn` | active player | playing |
 | `approve` | `turn`, `ok`: boolean | the writer (see 6) | playing |
-| `hint` | `turn`, `text` | the writer | playing |
+| `hint` | `target`, `text` | the writer of that note | playing |
 | `end` | | host | playing |
 | `again` | | host | ended |
 | `ping` | | anyone | any |
@@ -255,16 +257,25 @@ interface Turn {
 interface Stats { questions: number; wrongGuesses: number; hint: string | null }
 ```
 
-The reducer in `room.ts` is a pure function:
+The rules in `room.ts` change the room in place and return what happened:
 
 ```ts
-apply(room, actorId, message, now) -> { room, events, timers }
+apply(room, actorId, message, now) -> { changed, events, error }
+tick(room, now) -> { changed, events, error }
 ```
 
-It does not read the clock and it does not send. `hub.ts` sends the views
-and the events, and runs the timers. A timer comes back into the reducer as
-a message from the system (`tick`). The tests call `apply` directly with a
-room that the test builds.
+They do not read the clock, use the network or start a timer. `hub.ts`
+calls `tick` once a second for each room, and sends the views and the
+events. The tests call `apply` and `tick` directly with a room that the
+test builds.
+
+### Histories
+
+- `GameState.questions` holds the question history of each player: the
+  turn, the question text if the player typed one, and the tally. Only that
+  player gets it, in `RoomView.myQuestions`.
+- `GameState.guesses` holds all guesses with the result. All people get it,
+  in `RoomView.guesses`.
 
 ## 6. Game rules
 
