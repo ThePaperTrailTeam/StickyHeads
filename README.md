@@ -20,6 +20,7 @@ player to guess the own name wins.
 ![Vite](https://img.shields.io/badge/vite-8-646cff?style=for-the-badge&logo=vite&logoColor=ffffff)
 ![Node](https://img.shields.io/badge/node-22-417e38?style=for-the-badge&logo=nodedotjs&logoColor=ffffff)
 [![GPL-3.0 licence](https://img.shields.io/badge/gpl--3.0_licence-3a3f47?style=for-the-badge)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/ThePaperTrailTeam/StickyHeads?style=for-the-badge&label=release&color=16181c)](https://github.com/ThePaperTrailTeam/StickyHeads/releases/latest)
 
 <p align="center">
   <a href="#how-to-play"><b>How to play</b></a> |
@@ -30,6 +31,14 @@ player to guess the own name wins.
 </p>
 
 </div>
+
+---
+
+> [!NOTE]
+> **The first release is out.** Sticky Heads is a verified Discord
+> Activity. Start it from the Activities menu in a voice channel. See the
+> [release page](https://github.com/ThePaperTrailTeam/StickyHeads/releases/latest).
+> [CHANGELOG.md](CHANGELOG.md) lists the changes of each release.
 
 ---
 
