@@ -4,6 +4,7 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Auth } from './auth.js';
@@ -112,7 +113,10 @@ function serveStatic(path: string, res: ServerResponse): void {
     'Content-Type': TYPES[ext] ?? 'application/octet-stream',
     'Cache-Control': file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
   });
-  createReadStream(file).pipe(res);
+  // A read that fails closes the response. A client that goes away closes the file.
+  pipeline(createReadStream(file), res, (error) => {
+    if (error && error.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error('A static file read failed.', error);
+  });
 }
 
 const server = createServer((req, res) => {

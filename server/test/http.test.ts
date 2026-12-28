@@ -2,7 +2,7 @@
 // error stops that process.
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { connect, createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -87,6 +87,15 @@ describe('HTTP server', () => {
 
   it.each(['/%', '//'])('answers 400 to an upgrade with the bad URL %s and continues', async (path) => {
     expect(await status(path, UPGRADE)).toBe(400);
+    await expectHealthy();
+  });
+
+  // The root user can read each file, so the read does not fail for root.
+  it.skipIf(process.getuid?.() === 0)('continues after a file read that fails', async () => {
+    const file = join(staticDir, 'closed.txt');
+    writeFileSync(file, 'text');
+    chmodSync(file, 0o000);
+    expect(await status('/closed.txt')).toBeNull();
     await expectHealthy();
   });
 });
