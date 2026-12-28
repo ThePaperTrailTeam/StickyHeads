@@ -46,8 +46,16 @@ const TYPES: Record<string, string> = {
 
 // Discord sends requests through its proxy. A request can still start with
 // "/.proxy" when it comes from a local test, so remove that part.
-function routePath(req: IncomingMessage): string {
-  const path = new URL(req.url ?? '/', 'http://x').pathname;
+// The result is null when the URL is not valid. An error that goes out of a
+// request handler stops the process, so this function does not throw.
+function routePath(req: IncomingMessage): string | null {
+  let path: string;
+  try {
+    path = new URL(req.url ?? '/', 'http://x').pathname;
+    decodeURIComponent(path);
+  } catch {
+    return null;
+  }
   return path.startsWith('/.proxy/') ? path.slice('/.proxy'.length) : path;
 }
 
@@ -109,7 +117,9 @@ function serveStatic(path: string, res: ServerResponse): void {
 
 const server = createServer((req, res) => {
   const path = routePath(req);
-  if (path === '/api/health') {
+  if (path === null) {
+    sendJson(res, 400, { error: 'bad_url' });
+  } else if (path === '/api/health') {
     sendJson(res, 200, { ok: true, rooms: hub.rooms.size });
   } else if (path === '/api/token' && req.method === 'POST') {
     void token(req, res);
@@ -125,7 +135,15 @@ const server = createServer((req, res) => {
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 
 server.on('upgrade', (req, socket, head) => {
-  if (routePath(req) !== '/api/ws') {
+  const path = routePath(req);
+  if (path === null) {
+    // Node removes its own error listener from the socket before this event.
+    socket.on('error', () => socket.destroy());
+    socket.once('finish', () => socket.destroy());
+    socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+    return;
+  }
+  if (path !== '/api/ws') {
     socket.destroy();
     return;
   }
