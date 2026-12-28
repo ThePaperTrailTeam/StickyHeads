@@ -2,6 +2,13 @@
 
 Each section lists the changes of one release.
 
+## Unreleased
+
+### Server
+
+- The server answers 400 to a URL that is not valid, and continues.
+- A static file that the server cannot read closes only that response.
+
 ## 1.0.0
 
 The first release. It has all the features of the design. The game runs as
